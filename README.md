@@ -124,6 +124,8 @@ Placeholders: `{USER_MENTION}` `{USER_NAME}` `{SERVER_NAME}` `{SERVER_MEMBER}`
 | `/store-setup add <role> <cost>` / `remove <role>`   | Configure roles in the store              |
 | `/message-log deleted setup <channel>` / `disable`   | Message deletion logging                  |
 | `/message-log edited setup <channel>` / `disable`    | Message edit logging                      |
+| `/level-up setup <channel>`                          | Set a channel for level-up messages       |
+| `/level-up disable`                                  | Post level-ups where people level up      |
 | `/add7tv <link> [name]`                              | Add a 7TV emote to the server             |
 
 **Moderation**
@@ -200,7 +202,7 @@ the pm2 config has hardcoded paths, change `cwd` and the log paths first.
 
 Scripts: `npm run lint` / `lint:fix`, `npm run format` / `format:check`.
 
-after you invite the bot, the setup commands are `/welcome setup`, `/goodbye setup`, `/autorole setup`, `/automod setup`, `/notify youtube add`, `/notify twitch add`, `/trivia setup`, `/confessions setup`, `/message-log deleted setup`, `/message-log edited setup`, `/reaction-roles add`, `/store-setup add`. settings are saved per server in mongo.
+after you invite the bot, the setup commands are `/welcome setup`, `/goodbye setup`, `/autorole setup`, `/automod setup`, `/notify youtube add`, `/notify twitch add`, `/trivia setup`, `/confessions setup`, `/level-up setup`, `/message-log deleted setup`, `/message-log edited setup`, `/reaction-roles add`, `/store-setup add`. settings are saved per server in mongo.
 
 ---
 
