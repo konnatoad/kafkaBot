@@ -6,6 +6,7 @@ const {
 const reaction = require("../../../../schemas/reactions");
 const logger = require("../../../../extra/logger");
 const { whyBotCantGive } = require("../../../../utils/roles");
+const { sameEmoji } = require("../../../../utils/reactionRoles");
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -72,7 +73,7 @@ module.exports = {
       const { deletedCount } = await reaction.deleteMany({
         Guild: guild.id,
         Message: message.id,
-        Emoji: emoji,
+        Emoji: sameEmoji(emoji),
       });
       return reply(
         deletedCount
@@ -104,7 +105,7 @@ module.exports = {
       await reaction.exists({
         Guild: guild.id,
         Message: message.id,
-        Emoji: stored,
+        Emoji: sameEmoji(stored),
       })
     ) {
       return reply(
