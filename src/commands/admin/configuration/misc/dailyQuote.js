@@ -51,21 +51,7 @@ const sendDailyQuote = async (client) => {
       const randomQuote = pickOne(fresh.length ? fresh : quotes);
       const formattedDate = randomQuote.date.toLocaleDateString("fi-FI");
 
-      const updatedGuild = await DailyQuote.findOneAndUpdate(
-        { guildId: guild.guildId },
-        {
-          $set: {
-            recentQuotes: [
-              ...(fresh.length ? recent : []),
-              randomQuote._id.toString(),
-            ].slice(-RECENT_LIMIT),
-          },
-          $inc: { quoteCount: 1 },
-        },
-        { returnDocument: "after" },
-      );
-
-      const quoteNumber = updatedGuild.quoteCount;
+      const quoteNumber = guild.quoteCount + 1;
       const currentDate = new Date().toLocaleDateString("fi-FI");
 
       const embed = new EmbedBuilder()
@@ -78,6 +64,18 @@ const sendDailyQuote = async (client) => {
         );
 
       await channel.send({ embeds: [embed] });
+      await DailyQuote.updateOne(
+        { _id: guild._id },
+        {
+          $set: {
+            recentQuotes: [
+              ...(fresh.length ? recent : []),
+              randomQuote._id.toString(),
+            ].slice(-RECENT_LIMIT),
+          },
+          $inc: { quoteCount: 1 },
+        },
+      );
       logger.info(
         `Quote sent to channel ${channel.id} in guild ${guild.guildId}.`,
       );
