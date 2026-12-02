@@ -5,12 +5,15 @@ const { clockTime, calendarDate } = require("../../utils/timezones");
 
 const sentOn = new Map();
 
+const sentKey = ({ userId, Guild, reminderTime, reminderTimezone }) =>
+  `${userId}:${Guild}:${reminderTime}:${reminderTimezone}`;
+
 function isDue(profile, now) {
   try {
-    const { userId, Guild, reminderTime, reminderTimezone } = profile;
+    const { reminderTime, reminderTimezone } = profile;
     return (
       reminderTime.padStart(5, "0") === clockTime(reminderTimezone, now) &&
-      sentOn.get(`${userId}:${Guild}`) !== calendarDate(reminderTimezone, now)
+      sentOn.get(sentKey(profile)) !== calendarDate(reminderTimezone, now)
     );
   } catch (error) {
     logger.warn(
@@ -68,7 +71,7 @@ module.exports = (client) => {
       for (const profile of due) {
         if (!isDue(profile, now)) continue;
         sentOn.set(
-          `${profile.userId}:${profile.Guild}`,
+          sentKey(profile),
           calendarDate(profile.reminderTimezone, now),
         );
         await remind(client, profile).catch((error) =>

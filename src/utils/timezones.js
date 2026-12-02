@@ -2,7 +2,12 @@ const TIMEZONES = [...Intl.supportedValuesOf("timeZone"), "UTC"];
 const clocks = new Map();
 
 function isTimezone(name) {
-  return TIMEZONES.includes(name);
+  try {
+    new Intl.DateTimeFormat("en-GB", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function suggestTimezones(typed) {
