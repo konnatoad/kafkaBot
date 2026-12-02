@@ -1,16 +1,27 @@
 const cron = require("node-cron");
 const UserProfile = require("../../schemas/UserProfile");
 const logger = require("../../extra/logger");
+const { clockTime, calendarDate } = require("../../utils/timezones");
 
-// "08:05". Times used to be saved exactly as typed, so "8:05" is in the database
-// too and gets matched as well.
-function currentTimes() {
-  const now = new Date();
-  const minutes = String(now.getMinutes()).padStart(2, "0");
-  return [
-    `${String(now.getHours()).padStart(2, "0")}:${minutes}`,
-    `${now.getHours()}:${minutes}`,
-  ];
+const sentOn = new Map();
+
+const sentKey = ({ userId, Guild, reminderTime, reminderTimezone }) =>
+  `${userId}:${Guild}:${reminderTime}:${reminderTimezone}`;
+
+function isDue(profile, now) {
+  try {
+    const { reminderTime, reminderTimezone } = profile;
+    return (
+      reminderTime.padStart(5, "0") === clockTime(reminderTimezone, now) &&
+      sentOn.get(sentKey(profile)) !== calendarDate(reminderTimezone, now)
+    );
+  } catch (error) {
+    logger.warn(
+      `reminder: bad reminder for ${profile.userId}, skipped:`,
+      error,
+    );
+    return false;
+  }
 }
 
 async function remind(client, { userId, Guild }) {
@@ -43,18 +54,31 @@ async function remind(client, { userId, Guild }) {
 module.exports = (client) => {
   // cron fires at second 0 of each minute; a 60s setInterval slowly drifts and
   // could step over a minute entirely, skipping everyone set for it
-  cron.schedule("* * * * *", async () => {
-    let due;
-    try {
-      due = await UserProfile.find({ reminderTime: { $in: currentTimes() } });
-    } catch (error) {
-      logger.error("reminder: failed to load reminders:", error);
-      return;
-    }
-    for (const profile of due) {
-      await remind(client, profile).catch((error) =>
-        logger.error(`reminder: failed for ${profile.userId}:`, error),
-      );
-    }
-  });
+  cron.schedule(
+    "* * * * *",
+    async () => {
+      const now = new Date();
+      let due;
+      try {
+        const reminders = await UserProfile.find({
+          reminderTime: { $ne: null },
+        });
+        due = reminders.filter((profile) => isDue(profile, now));
+      } catch (error) {
+        logger.error("reminder: failed to load reminders:", error);
+        return;
+      }
+      for (const profile of due) {
+        if (!isDue(profile, now)) continue;
+        sentOn.set(
+          sentKey(profile),
+          calendarDate(profile.reminderTimezone, now),
+        );
+        await remind(client, profile).catch((error) =>
+          logger.error(`reminder: failed for ${profile.userId}:`, error),
+        );
+      }
+    },
+    { timezone: "UTC" },
+  );
 };
