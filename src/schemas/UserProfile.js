@@ -25,6 +25,10 @@ const userProfileSchema = new Schema(
       type: String,
       default: null,
     },
+    reminderTimezone: {
+      type: String,
+      default: "Europe/Helsinki",
+    },
   },
   { timestamps: true },
 );

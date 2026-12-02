@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const UserProfile = require("../../../schemas/UserProfile");
 const logger = require("../../../extra/logger");
+const { isTimezone, suggestTimezones } = require("../../../utils/timezones");
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -13,8 +14,17 @@ module.exports = {
         .addStringOption((option) =>
           option
             .setName("time")
-            .setDescription("Time to remind you to do dailies.")
+            .setDescription("Time to remind you to do dailies (HH:MM, 24h).")
             .setRequired(true),
+        )
+        .addStringOption((option) =>
+          option
+            .setName("timezone")
+            .setDescription(
+              "Your timezone, start typing to search (e.g. London, New_York)",
+            )
+            .setRequired(true)
+            .setAutocomplete(true),
         ),
     )
     .addSubcommand((subcommand) =>
@@ -52,13 +62,26 @@ module.exports = {
         // saved as "08:30" because that's what the reminder check compares to
         const reminderTime = `${match[1].padStart(2, "0")}:${match[2]}`;
 
+        const reminderTimezone = interaction.options.getString(
+          "timezone",
+          true,
+        );
+        if (!isTimezone(reminderTimezone)) {
+          await interaction.editReply(
+            "Invalid timezone. Please use the autocomplete suggestions.",
+          );
+          return;
+        }
+
         await UserProfile.updateOne(
           owner,
-          { $set: { reminderTime } },
+          { $set: { reminderTime, reminderTimezone } },
           { upsert: true },
         );
 
-        await interaction.editReply(`Reminder set for ${reminderTime}.`);
+        await interaction.editReply(
+          `Reminder set for ${reminderTime} (${reminderTimezone}).`,
+        );
       } else if (subcommand === "disable") {
         const cleared = await UserProfile.findOneAndUpdate(
           { ...owner, reminderTime: { $ne: null } },
@@ -83,5 +106,11 @@ module.exports = {
           "An error occurred while managing your reminder. Please try again later.",
       });
     }
+  },
+  async autocomplete({ interaction }) {
+    const names = suggestTimezones(interaction.options.getFocused());
+    await interaction
+      .respond(names.map((name) => ({ name, value: name })))
+      .catch(() => {});
   },
 };
