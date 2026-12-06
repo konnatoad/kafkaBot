@@ -37,4 +37,15 @@ function calendarDate(timezone, date = new Date()) {
   return date.toLocaleDateString("en-CA", { timeZone: timezone });
 }
 
-module.exports = { isTimezone, suggestTimezones, clockTime, calendarDate };
+function parseClockTime(typed) {
+  const match = typed.trim().match(/^([01]?[0-9]|2[0-3]):([0-5][0-9])$/);
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : null;
+}
+
+module.exports = {
+  isTimezone,
+  suggestTimezones,
+  clockTime,
+  calendarDate,
+  parseClockTime,
+};
