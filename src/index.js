@@ -32,6 +32,7 @@ new CommandHandler({
   commandsPath: path.join(__dirname, "commands"),
   eventsPath: path.join(__dirname, "events"),
   validationsPath: path.join(__dirname, "validations"),
+  testServer: process.env.TESTSERVER,
 });
 
 // Resolve the guild from the channel ID in a Discord API error URL so errors say which server they came from
