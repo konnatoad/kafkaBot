@@ -66,6 +66,20 @@ const rank = async ({ interaction }) => {
   await interaction.deferReply();
   font ??= await Font.fromFile(FONT_FILE);
 
+  const [global] = await levelSchema.aggregate([
+    { $group: { _id: "$User", total: { $sum: "$XP" } } },
+    {
+      $setWindowFields: {
+        sortBy: { total: -1 },
+        output: { rank: { $rank: {} } },
+      },
+    },
+    { $match: { _id: member.id } },
+  ]);
+  if (!global) {
+    return interaction.editReply(`${member} has not gained any xp yet.`);
+  }
+
   const card = await new RankCardBuilder()
     .setFonts(font)
     .setAvatar(member.displayAvatarURL({ forceStatic: true }))
@@ -74,6 +88,8 @@ const rank = async ({ interaction }) => {
     .setCurrentXP(level.XP)
     .setRequiredXP(xpForNextLevel(level.Level))
     .setLevel(level.Level, "Level")
+    .setRank(global.rank)
+    .setTextStyles({ rank: "Global" })
     .setUsername(member.user.username)
     .build({ format: "png" });
 
