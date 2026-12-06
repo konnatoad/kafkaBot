@@ -8,15 +8,26 @@ const Quote = require("../../../../schemas/quoteSchema");
 const DailyQuote = require("../../../../schemas/dailyQuoteSchema");
 const logger = require("../../../../extra/logger");
 const { pickOne } = require("../../../../utils/random");
+const {
+  isTimezone,
+  suggestTimezones,
+  clockTime,
+  calendarDate,
+  parseClockTime,
+} = require("../../../../utils/timezones");
 
 // how many past daily quotes a server won't see again
 const RECENT_LIMIT = 20;
 
-const sendDailyQuote = async (client) => {
+const sendDailyQuote = async (client, now = new Date()) => {
   const guilds = await DailyQuote.find();
 
   for (const guild of guilds) {
     try {
+      const today = calendarDate(guild.timezone, now);
+      if (clockTime(guild.timezone, now) !== guild.time) continue;
+      if (guild.lastSentDate === today) continue;
+
       const channel = await client.channels
         .fetch(guild.channelId)
         .catch(() => null);
@@ -33,9 +44,24 @@ const sendDailyQuote = async (client) => {
         continue;
       }
 
+      const claimed = await DailyQuote.updateOne(
+        { _id: guild._id, lastSentDate: { $ne: today } },
+        { $set: { lastSentDate: today } },
+      );
+      if (claimed.modifiedCount === 0) continue;
+
       const quotes = await Quote.find({ guildId: guild.guildId });
       if (quotes.length === 0) {
-        logger.warn(`No quotes found for guild ${guild.guildId}. Skipping.`);
+        if (guild.emptyNotified) {
+          logger.warn(`No quotes found for guild ${guild.guildId}. Skipping.`);
+          continue;
+        }
+        await channel.send("There are no quotes on this server yet.");
+        await DailyQuote.updateOne(
+          { _id: guild._id },
+          { $set: { emptyNotified: true } },
+        );
+        logger.info(`No-quotes notice sent in guild ${guild.guildId}.`);
         continue;
       }
 
@@ -52,7 +78,9 @@ const sendDailyQuote = async (client) => {
       const formattedDate = randomQuote.date.toLocaleDateString("fi-FI");
 
       const quoteNumber = guild.quoteCount + 1;
-      const currentDate = new Date().toLocaleDateString("fi-FI");
+      const currentDate = now.toLocaleDateString("fi-FI", {
+        timeZone: guild.timezone,
+      });
 
       const embed = new EmbedBuilder()
         .setTitle(`**Quote of the Day #${quoteNumber}** \n${currentDate}`)
@@ -72,6 +100,7 @@ const sendDailyQuote = async (client) => {
               ...(fresh.length ? recent : []),
               randomQuote._id.toString(),
             ].slice(-RECENT_LIMIT),
+            emptyNotified: false,
           },
           $inc: { quoteCount: 1 },
         },
@@ -102,6 +131,19 @@ module.exports = {
             .setName("channel")
             .setDescription("Channel to send quotes to")
             .setRequired(true),
+        )
+        .addStringOption((option) =>
+          option
+            .setName("time")
+            .setDescription("Time to post, HH:MM 24h. Default 09:00"),
+        )
+        .addStringOption((option) =>
+          option
+            .setName("timezone")
+            .setDescription(
+              "Your timezone, start typing to search. Default Europe/Helsinki",
+            )
+            .setAutocomplete(true),
         ),
     )
     .addSubcommand((subcommand) =>
@@ -116,17 +158,34 @@ module.exports = {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const channel = interaction.options.getChannel("channel");
-        await DailyQuote.findOneAndUpdate(
+        const typedTime = interaction.options.getString("time");
+        const time = typedTime && parseClockTime(typedTime);
+        if (typedTime && !time) {
+          await interaction.editReply("Invalid time format. Please use HH:MM.");
+          return;
+        }
+
+        const timezone = interaction.options.getString("timezone");
+        if (timezone && !isTimezone(timezone)) {
+          await interaction.editReply(
+            "Invalid timezone. Please use the autocomplete suggestions.",
+          );
+          return;
+        }
+
+        const saved = await DailyQuote.findOneAndUpdate(
           { guildId: interaction.guildId },
           {
             channelId: channel.id,
+            ...(time && { time }),
+            ...(timezone && { timezone }),
             $setOnInsert: { quoteCount: 0, recentQuotes: [] },
           },
-          { upsert: true },
+          { upsert: true, new: true },
         );
 
         await interaction.editReply({
-          content: `Daily quotes enabled! Quotes will be sent to ${channel}.`,
+          content: `Daily quotes enabled! Quotes will be sent to ${channel} at ${saved.time} (${saved.timezone}).`,
         });
       } else if (subcommand === "disable") {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -151,6 +210,13 @@ module.exports = {
         });
       }
     }
+  },
+
+  async autocomplete({ interaction }) {
+    const names = suggestTimezones(interaction.options.getFocused());
+    await interaction
+      .respond(names.map((name) => ({ name, value: name })))
+      .catch(() => {});
   },
 
   sendDailyQuote,
