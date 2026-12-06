@@ -132,6 +132,11 @@ module.exports = {
       await interaction.editReply(outcome.message);
     } catch (error) {
       logger.error(`error handling /gacha: ${error}`);
+      if (interaction.deferred) {
+        await interaction.editReply(
+          "Something went wrong. Please try again later.",
+        );
+      }
     }
   },
 
