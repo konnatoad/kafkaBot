@@ -35,7 +35,16 @@ const sendDailyQuote = async (client) => {
 
       const quotes = await Quote.find({ guildId: guild.guildId });
       if (quotes.length === 0) {
-        logger.warn(`No quotes found for guild ${guild.guildId}. Skipping.`);
+        if (guild.emptyNotified) {
+          logger.warn(`No quotes found for guild ${guild.guildId}. Skipping.`);
+          continue;
+        }
+        await channel.send("There are no quotes on this server yet.");
+        await DailyQuote.updateOne(
+          { _id: guild._id },
+          { $set: { emptyNotified: true } },
+        );
+        logger.info(`No-quotes notice sent in guild ${guild.guildId}.`);
         continue;
       }
 
@@ -72,6 +81,7 @@ const sendDailyQuote = async (client) => {
               ...(fresh.length ? recent : []),
               randomQuote._id.toString(),
             ].slice(-RECENT_LIMIT),
+            emptyNotified: false,
           },
           $inc: { quoteCount: 1 },
         },

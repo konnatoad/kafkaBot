@@ -5,6 +5,7 @@ const dailyQuoteSchema = new mongoose.Schema({
   channelId: { type: String, required: true },
   quoteCount: { type: Number, default: 0 },
   recentQuotes: { type: [String], default: [] },
+  emptyNotified: { type: Boolean, default: false },
 });
 
 module.exports = mongoose.model("DailyQuote", dailyQuoteSchema);
