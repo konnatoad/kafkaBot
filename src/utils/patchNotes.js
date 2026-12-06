@@ -26,7 +26,7 @@ function patchNotesEmbed(entry, client) {
 
   const embed = new EmbedBuilder()
     .setColor(Colors.DarkPurple)
-    .setTitle(`kafkaBot ${entry.version}`)
+    .setTitle(`kafkaBot ${entry.version}`.slice(0, 256))
     .setThumbnail(client.user.displayAvatarURL())
     .setFooter({ text: "Older versions: /changelog" });
   if (text) embed.setDescription(text);

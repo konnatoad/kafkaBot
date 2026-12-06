@@ -18,19 +18,31 @@ const postPatchNotes = async (client, config, versions) => {
   }
   if (fresh.length === 0) return;
 
+  const channel = await client.channels
+    .fetch(config.channelId)
+    .catch(() => null);
+  const canPost = channel
+    ?.permissionsFor(channel.guild.members.me)
+    ?.has(["ViewChannel", "SendMessages", "EmbedLinks"]);
+  if (!canPost) {
+    logger.warn(
+      `patch notes: can't post in the channel, guild ${config.guildId}`,
+    );
+    return;
+  }
+
   const claimed = await PatchNotesConfig.findOneAndUpdate(
     { guildId: config.guildId, lastVersion: config.lastVersion },
     { lastVersion: versions[0].version },
   );
   if (!claimed) return;
 
-  const channel = await client.channels.fetch(config.channelId);
   for (const entry of fresh.reverse()) {
     await channel.send({ embeds: [patchNotesEmbed(entry, client)] });
   }
 };
 
-module.exports = async (client) => {
+const postAll = async (client) => {
   let versions;
   try {
     versions = await getChangelog();
@@ -48,4 +60,8 @@ module.exports = async (client) => {
       logger.warn(`patch notes: failed for guild ${config.guildId}:`, err);
     }
   }
+};
+
+module.exports = (client) => {
+  postAll(client).catch((err) => logger.warn("patch notes failed:", err));
 };
