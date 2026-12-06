@@ -143,6 +143,11 @@ module.exports = {
       );
     } catch (error) {
       logger.error(`error handling /beg: ${error}`);
+      if (interaction.deferred) {
+        await interaction.editReply(
+          "Something went wrong. Please try again later.",
+        );
+      }
     }
   },
 
