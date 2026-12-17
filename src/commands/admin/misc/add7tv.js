@@ -40,7 +40,7 @@ function emojiLimit(guild) {
     : tierLimit;
 }
 
-function buttons(name, tooBig, wide, mode, revision) {
+function buttons(name, tooBig, uneven, mode, revision) {
   const reshape = (id, label) =>
     new ButtonBuilder()
       .setCustomId(`add7tv_${id}`)
@@ -51,7 +51,7 @@ function buttons(name, tooBig, wide, mode, revision) {
       .setCustomId("add7tv_rename")
       .setLabel("Rename")
       .setStyle(ButtonStyle.Secondary),
-    ...(wide ? [reshape("crop", "Crop"), reshape("stretch", "Stretch")] : []),
+    ...(uneven ? [reshape("crop", "Crop"), reshape("stretch", "Stretch")] : []),
     new ButtonBuilder()
       .setCustomId(addId(name, revision))
       .setLabel(`Add as ${name}`)
@@ -103,7 +103,7 @@ module.exports = {
       const source = await sharp(original, { animated: true }).metadata();
       const animated = source.pages > 1;
       const height = source.pageHeight ?? source.height;
-      const wide = Math.max(source.width / height, height / source.width) > 2;
+      const uneven = source.width !== height;
 
       const encode = async (picked) => {
         if (picked === "fit" && original.length <= MAX_EMOJI_BYTES) {
@@ -159,8 +159,8 @@ module.exports = {
           size += `, ${verb} to ${kib(state.bytes.length)} KiB`;
           if (tooBig) size += ", still over the limit";
         }
-        if (wide && state.mode === "fit") {
-          size += "\nVery wide or tall, Discord shows it small in chat.";
+        if (uneven && state.mode === "fit") {
+          size += "\nNot square, Discord shows it smaller in chat.";
         }
         const embed = new EmbedBuilder()
           .setColor("Blurple")
@@ -170,7 +170,9 @@ module.exports = {
         if (slots) embed.setFooter({ text: slots });
         return {
           embeds: [embed],
-          components: [buttons(shownName, tooBig, wide, state.mode, revision)],
+          components: [
+            buttons(shownName, tooBig, uneven, state.mode, revision),
+          ],
         };
       };
 
