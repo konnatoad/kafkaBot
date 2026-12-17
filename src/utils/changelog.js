@@ -13,7 +13,11 @@ function parseChangelog(text) {
     const line = raw.trim();
     if (line.startsWith("## ")) {
       const [version, date] = line.slice(3).split(/\s+[·-]\s+/);
-      versions.push({ version: version.trim(), date: date?.trim() || null, sections: [] });
+      versions.push({
+        version: version.trim(),
+        date: date?.trim() || null,
+        sections: [],
+      });
       section = null;
     } else if (line.startsWith("### ") && versions.length > 0) {
       section = { name: line.slice(4).trim(), items: [] };
@@ -45,12 +49,16 @@ async function getChangelog() {
     });
     const versions = parseChangelog(data);
     if (versions.length === 0) {
-      throw new Error("the changelog has no versions, is CHANGELOG_URL the paste's /raw/ link?");
+      throw new Error(
+        "the changelog has no versions, is CHANGELOG_URL the paste's /raw/ link?",
+      );
     }
     cached = { versions, at: Date.now() };
   } catch (error) {
     if (!cached) throw error;
-    logger.warn(`/changelog: couldn't fetch the changelog, using the last copy: ${error.message}`);
+    logger.warn(
+      `/changelog: couldn't fetch the changelog, using the last copy: ${error.message}`,
+    );
     cached.at = Date.now();
   }
   return cached.versions;
@@ -89,7 +97,8 @@ function versionPage(entry, index, total) {
     if (value) fields.push({ name, value });
   }
   const date = entry.date ? writtenDate(entry.date) : null;
-  const empty = fields.length === 0 ? "nothing written for this version yet" : null;
+  const empty =
+    fields.length === 0 ? "nothing written for this version yet" : null;
   const embed = new EmbedBuilder()
     .setColor(Colors.Purple)
     .setTitle(`kafkaBot ${entry.version}`)
@@ -100,4 +109,4 @@ function versionPage(entry, index, total) {
   return embed;
 }
 
-module.exports = { parseChangelog, getChangelog, versionPage };
+module.exports = { parseChangelog, getChangelog, versionPage, writtenDate };

@@ -28,6 +28,10 @@ module.exports = {
       return interaction.reply("You cannot give rice grains to yourself!");
     }
 
+    if (receiver.bot) {
+      return interaction.reply("You cannot give rice grains to a bot!");
+    }
+
     if (amount <= 0) {
       return interaction.reply("Stealing is illegal!");
     }

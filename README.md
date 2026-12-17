@@ -126,7 +126,8 @@ Placeholders: `{USER_MENTION}` `{USER_NAME}` `{SERVER_NAME}` `{SERVER_MEMBER}`
 | `/message-log edited setup <channel>` / `disable`    | Message edit logging                      |
 | `/level-up setup <channel>`                          | Set a channel for level-up messages       |
 | `/level-up disable`                                  | Post level-ups where people level up      |
-| `/add7tv <link> [name]`                              | Add a 7TV emote to the server             |
+| `/patchnotes setup <channel>` / `disable`            | Post new bot versions in a channel        |
+| `/add7tv <link>`                                     | Add a 7TV emote to the server             |
 
 **Moderation**
 
