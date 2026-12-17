@@ -33,6 +33,10 @@ module.exports = {
         return interaction.reply("You cannot give rice grains to yourself!");
       }
 
+      if (receiver.bot) {
+        return interaction.reply("You cannot give rice grains to a bot!");
+      }
+
       // one rep per calendar day, so the cooldown runs until midnight
       const midnight = new Date();
       midnight.setHours(24, 0, 0, 0);
