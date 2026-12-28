@@ -1,6 +1,6 @@
 {
   "name": "kafkaBot",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "A multi-purpose Discord bot",
   "keywords": [
     "bot",
@@ -28,14 +28,14 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "canvacord": "^6.0.4",
     "discord.js": "^14.28.1",
     "djs-commander": "github:konnatoad/djs-commander",
     "dotenv": "^18.0.10",
-    "file-type": "^22.3.0",
+    "file-type": "^22.4.0",
     "fuse.js": "^7.4.2",
-    "mongoose": "^9.13.2",
+    "mongoose": "^9.13.6",
     "node-cron": "^4.2.1",
     "pretty-ms": "^10.0.0",
     "rosu-pp-js": "^4.0.1",
@@ -46,7 +46,7 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.13.0",
     "globals": "^17.13.0",
-    "prettier": "^3.10.2"
+    "prettier": "^3.10.3"
   },
   "overrides": {
     "@discordjs/rest": {
